@@ -1,3 +1,7 @@
+2025-08-05  Erno Palonheimo  <esp@iki.fi>
+
+	* src/updatedb.c: Add support for Illumos/Solaris style *mntent() functions.
+
 2016-11-14  Miloslav Trmač  <mitr@redhat.com>
 
 	* src/db.h (DB_H__): Rename to...

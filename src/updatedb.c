@@ -36,7 +36,13 @@ Author: Miloslav Trmac <mitr@redhat.com> */
 #include <sys/time.h>
 #include <unistd.h>
 
+#ifdef __illumos__
+#include <sys/mnttab.h>
+#define mnt_type mnt_fstype
+#define mnt_dir mnt_mountp
+#else
 #include <mntent.h>
+#endif
 #include "error.h"
 #include "fwriteerror.h"
 #include "obstack.h"
@@ -358,17 +364,33 @@ filesystem_is_excluded (const char *path)
   static size_t type_size; /* = 0; */
 
   FILE *f;
+#ifdef __illumos__
+  struct mnttab *me;
+#else
   struct mntent *me;
+#endif
   bool res;
 
   if (conf_debug_pruning != false)
     /* This is debuging output, don't mark anything for translation */
     fprintf (stderr, "Checking whether filesystem `%s' is excluded:\n", path);
   res = false;
+#ifdef __illumos__
+  me = malloc (sizeof (struct mnttab));
+  if (me == NULL)
+		goto err;
+  f = fopen ("/etc/vfstab", "r");
+#else
   f = setmntent (MOUNT_TABLE_PATH, "r");
+#endif
   if (f == NULL)
     goto err;
+#ifdef __illumos__
+  memset (me, 0, sizeof (struct mnttab));
+  while (getmntent (f, me) == 0)
+#else
   while ((me = getmntent (f)) != NULL)
+#endif
     {
       char *p;
       size_t size;
@@ -409,7 +431,11 @@ filesystem_is_excluded (const char *path)
 	}
     }
  err_f:
+#ifdef __illumos__
+  fclose (f);
+#else
   endmntent (f);
+#endif
  err:
   if (conf_debug_pruning != false)
     /* This is debuging output, don't mark anything for translation */
